@@ -1,0 +1,215 @@
+{
+    name: ["Vue", ".vue"]
+
+    ignoreCase: false
+
+    comment: {startsWith: "<!--", endsWith: "-->"}
+
+    bracketPairs: ["{}", "[]", "()", "<>"]
+
+    styles: [
+        "directive", #CC7832, #CC7832, @B
+        "component", #42B983, #42B983, @B
+        "jsKeyword", #0033B3, #CC7832
+        "jsString", #067D17, #6A8759
+        "jsComment", #8C8C8C, #808080, @I
+        "cssProp", #083080, #CC7832
+        "vueApi", #871094, #9876AA, @B
+    ]
+
+    defines: [
+        "vue-directive": {match: /\b(v-(?:if|else-if|else|for|bind|on|model|show|html|text|once|pre|cloak|slot|memo))(?::[^\s=]+)?/, 0: "directive"}
+
+        "short-directive": {match: /[:@#][\w-]+/, 0: "directive"}
+
+        "html-attr": {match: /[\w-]+(?==)/, 0: "attrName"}
+
+        "double-string": {
+            start: {match: /"/}
+            end: {match: /(?m)"|$/}
+            style: "jsString"
+            contains: [
+                {match: /\\./, 0: "strEscape"}
+            ]
+        }
+
+        "single-string": {
+            start: {match: /'/}
+            end: {match: /(?m)'|$/}
+            style: "jsString"
+            contains: [
+                {match: /\\./, 0: "strEscape"}
+            ]
+        }
+
+        "template-string": {
+            start: {match: /`/}
+            end: {match: /`/}
+            style: "jsString"
+            contains: [
+                {match: /\\./, 0: "strEscape"}
+                {
+                    start: {match: /\$\{/}
+                    end: {match: /\}/}
+                    contains: [
+                        {include: "js-keywords"}
+                        {include: "double-string"}
+                        {include: "single-string"}
+                        {include: "vue-api"}
+                        {match: /\b(\w+)(?=\s*\()/, 1: "variable"}
+                    ]
+                }
+            ]
+        }
+
+        "js-keywords": {
+            match: keywordsToRegex(
+                "break case catch class const continue debugger default delete do else export extends"
+                "finally for function if import in instanceof let new return super switch this throw"
+                "try typeof var void while with yield async await of"
+                "true false null undefined NaN Infinity"
+            )
+            0: "jsKeyword"
+        }
+
+        "vue-api": {
+            match: keywordsToRegex(
+                "ref reactive computed watch watchEffect onMounted onUpdated onUnmounted"
+                "defineProps defineEmits defineExpose onBeforeMount onBeforeUpdate onBeforeUnmount"
+                "provide inject nextTick"
+            )
+            0: "vueApi"
+        }
+
+        "css-prop": {match: /[\w-]+(?=\s*:)/, 0: "cssProp"}
+
+        "css-value": [
+            {match: /#([0-9a-fA-F]{3,8})\b/, 0: "parseColor(auto,1,HEX,default)"}
+            {match: /\b\d+(?:px|em|rem|vh|vw|pt|cm|mm|in|deg|s|ms)?\b/, 0: "number"}
+            {match: /\b\d+%/, 0: "number"}
+            {match: keywordsToRegex(
+                "none block inline flex grid absolute relative fixed sticky"
+                "hidden visible auto inherit initial unset center left right"
+                "top bottom middle bold normal italic"
+            ), 0: "constant"}
+        ]
+    ]
+
+    contains: [
+        {
+            start: {
+                start: {match: /<(template)\b/, 1: "tagName"}
+                end: {match: />|$/}
+                contains: [
+                    {include: "html-attr"}
+                    {include: "double-string"}
+                    {include: "single-string"}
+                ]
+            }
+            end: {match: /<\/(template)\s*>/, 1: "tagName"}
+            contains: [
+                {
+                    start: {match: /<!--/}
+                    end: {match: /-->/}
+                    style: "comment"
+                }
+                {
+                    start: {match: /\{\{/}
+                    end: {match: /\}\}/}
+                    style: "keyword"
+                    contains: [
+                        {include: "js-keywords"}
+                        {include: "vue-api"}
+                        {include: "double-string"}
+                        {include: "single-string"}
+                        {match: /\b(\w+)(?=\s*\()/, 1: "variable"}
+                        {builtin: #PROGRAM_NUMBER#}
+                    ]
+                }
+                {include: "vue-directive"}
+                {include: "short-directive"}
+                {include: "html-attr"}
+                {include: "double-string"}
+                {include: "single-string"}
+                {
+                    start: {match: /<([A-Z][\w-]*)/, 1: "component"}
+                    end: {match: /\/?>|$/}
+                    contains: [
+                        {include: "vue-directive"}
+                        {include: "short-directive"}
+                        {include: "html-attr"}
+                        {include: "double-string"}
+                        {include: "single-string"}
+                    ]
+                }
+                {match: /<\/([A-Z][\w-]*)\s*>/, 1: "component"}
+                {
+                    start: {match: /<([a-z][\w-]*)/, 1: "tagName"}
+                    end: {match: /\/?>|$/}
+                    contains: [
+                        {include: "vue-directive"}
+                        {include: "short-directive"}
+                        {include: "html-attr"}
+                        {include: "double-string"}
+                        {include: "single-string"}
+                    ]
+                }
+                {match: /<\/([a-z][\w-]*)\s*>/, 1: "tagName"}
+            ]
+        }
+        {
+            start: {
+                start: {match: /<(script)\b/, 1: "tagName"}
+                end: {match: />|$/}
+                contains: [
+                    {include: "html-attr"}
+                    {include: "double-string"}
+                    {include: "single-string"}
+                ]
+            }
+            end: {match: /<\/(script)\s*>/, 1: "tagName"}
+            contains: [
+                {match: /\/\/.*/, 0: "jsComment"}
+                {
+                    start: {match: /\/\*/}
+                    end: {match: /\*\//}
+                    style: "jsComment"
+                }
+                {include: "js-keywords"}
+                {include: "vue-api"}
+                {include: "double-string"}
+                {include: "single-string"}
+                {include: "template-string"}
+                {match: /\b(\w+)(?=\s*:)/, 1: "propKey"}
+                {match: /\b(\w+)(?=\s*\()/, 1: "variable"}
+                {builtin: #PROGRAM_NUMBER#}
+                {match: /\/(?![*\/])(?:\\.|[^\\/\n\r])+\/[gimsuvy]*/, 0: "string"}
+            ]
+        }
+        {
+            start: {
+                start: {match: /<(style)\b/, 1: "tagName"}
+                end: {match: />|$/}
+                contains: [
+                    {include: "html-attr"}
+                    {include: "double-string"}
+                    {include: "single-string"}
+                ]
+            }
+            end: {match: /<\/(style)\s*>/, 1: "tagName"}
+            contains: [
+                {
+                    start: {match: /\/\*/}
+                    end: {match: /\*\//}
+                    style: "comment"
+                }
+                {match: /[.#]?[\w-]+(?=\s*[{,])/, 0: "type"}
+                {match: /::?[\w-]+/, 0: "keyword"}
+                {include: "css-prop"}
+                {include: "css-value"}
+                {include: "double-string"}
+                {include: "single-string"}
+            ]
+        }
+    ]
+}
